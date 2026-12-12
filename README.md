@@ -136,7 +136,19 @@ https://github.com/martussholihat-debug/uas-mobile-701240053-TemuBarang
 
 ## APK dan Video Demonstrasi
 
-- **APK Release:** Akan ditambahkan setelah proses build dan pengujian.
+## Download Aplikasi
+
+Aplikasi TemuBarang versi 1.0.0 dapat diunduh melalui GitHub Releases.
+
+**Versi:** 1.0.0  
+**Platform:** Android  
+**Format:** APK
+
+[Download TemuBarang v1.0.0](https://github.com/martussholihat-debug/uas-mobile-701240053-TemuBarang/releases/download/v1.0.0/TemuBarang_701240053_v1.0.0.apk)
+
+[Halaman GitHub Release](https://github.com/martussholihat-debug/uas-mobile-701240053-TemuBarang/releases/tag/v1.0.0)
+
+
 - **Video Demonstrasi:** Akan ditambahkan setelah proses perekaman.
 
 ---
