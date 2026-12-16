@@ -12,6 +12,7 @@ class Barang {
   final String deskripsi;
   final String kontak;
   final String tanggal;
+  final String status;
   final IconData icon;
   final Uint8List? foto;
 
@@ -24,31 +25,30 @@ class Barang {
     required this.deskripsi,
     required this.kontak,
     required this.tanggal,
+    this.status = 'Aktif',
     this.icon = Icons.inventory_2,
     this.foto,
   });
 
-  // Mengubah data Map dari SQLite menjadi objek Barang
   factory Barang.fromMap(Map<String, dynamic> map) {
     final iconDariDatabase = map['icon'];
-
     final codePoint = map['iconCodePoint'] as int?;
 
     IconData icon = iconDariDatabase is IconData
-    ? iconDariDatabase
-    : Icons.inventory_2;
+        ? iconDariDatabase
+        : Icons.inventory_2;
 
     if (iconDariDatabase is! IconData) {
-    if (codePoint == Icons.wallet.codePoint) {
-      icon = Icons.wallet;
-    } else if (codePoint == Icons.water_drop.codePoint) {
-      icon = Icons.water_drop;
-    } else if (codePoint == Icons.laptop.codePoint) {
-      icon = Icons.laptop;
-    } else if (codePoint == Icons.key.codePoint) {
-      icon = Icons.key;
+      if (codePoint == Icons.wallet.codePoint) {
+        icon = Icons.wallet;
+      } else if (codePoint == Icons.water_drop.codePoint) {
+        icon = Icons.water_drop;
+      } else if (codePoint == Icons.laptop.codePoint) {
+        icon = Icons.laptop;
+      } else if (codePoint == Icons.key.codePoint) {
+        icon = Icons.key;
+      }
     }
-  }
 
     final dataFoto = map['foto'];
 
@@ -61,6 +61,7 @@ class Barang {
       deskripsi: map['deskripsi'] ?? '',
       kontak: map['kontak'] ?? '',
       tanggal: map['tanggal'] ?? '',
+      status: map['status'] ?? 'Aktif',
       icon: icon,
       foto: dataFoto == null
           ? null
@@ -68,7 +69,6 @@ class Barang {
     );
   }
 
-  // Mengubah objek Barang menjadi Map untuk disimpan ke SQLite
   Map<String, dynamic> toMap() {
     return {
       if (id != null) 'id': id,
@@ -79,6 +79,7 @@ class Barang {
       'deskripsi': deskripsi,
       'kontak': kontak,
       'tanggal': tanggal,
+      'status': status,
       'iconCodePoint': icon.codePoint,
       'foto': foto,
     };

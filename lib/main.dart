@@ -49,6 +49,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String selectedFilter = 'Semua';
   String searchQuery = '';
+  String selectedStatusFilter = 'Semua Status';
 
   void tampilkanPesan(
     String pesan, {
@@ -132,9 +133,11 @@ class _HomeScreenState extends State<HomeScreen> {
         tampilkanPesan('Laporan berhasil dihapus!');
         return;
       }
-
       // EDIT LAPORAN
       hasil['id'] = id;
+
+      // Mempertahankan status laporan sebelumnya
+      hasil['status'] ??= item.status;
 
       final barangDiubah = Barang.fromMap(hasil);
 
@@ -160,13 +163,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final hasil = barang.where((item) {
       final cocokFilter = selectedFilter == 'Semua' ||
-          item.jenis == selectedFilter;
+        item.jenis == selectedFilter;
+
+      final cocokStatus = selectedStatusFilter == 'Semua Status' ||
+        item.status == selectedStatusFilter;
 
       final cocokCari = item.nama
           .toLowerCase()
           .contains(searchQuery.toLowerCase());
 
-      return cocokFilter && cocokCari;
+      return cocokFilter && cocokStatus && cocokCari;
     }).toList();
 
     final jumlahHilang =
@@ -483,6 +489,52 @@ class _HomeScreenState extends State<HomeScreen> {
                   }).toList(),
                 ),
 
+                const SizedBox(height: 12),
+
+                // FILTER STATUS LAPORAN
+                const Text(
+                  'Filter Status:',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF183B70),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    'Semua Status',
+                    'Aktif',
+                    'Dalam Proses',
+                    'Selesai',
+                  ].map((status) {
+                final aktif = selectedStatusFilter == status;
+
+                return ChoiceChip(
+                  label: Text(status),
+                  selected: aktif,
+                  showCheckmark: false,
+                  selectedColor: const Color(0xFF246BCE),
+                  backgroundColor: Colors.white,
+                  labelStyle: TextStyle(
+                    color: aktif ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                  ),
+                  onSelected: (selected) {
+                    if (selected) {
+                      setState(() {
+                        selectedStatusFilter = status;
+                      });
+                    }
+                  },
+                );
+              }).toList(),
+            ),
                 const SizedBox(height: 16),
 
                 // STATUS MEMUAT

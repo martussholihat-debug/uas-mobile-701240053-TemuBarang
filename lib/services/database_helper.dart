@@ -6,7 +6,6 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
-  // Singleton: satu pengelola database untuk seluruh aplikasi.
   DatabaseHelper._privateConstructor();
 
   static final DatabaseHelper instance =
@@ -21,20 +20,23 @@ class DatabaseHelper {
     return _database!;
   }
 
-  // Membuka atau membuat database.
   Future<Database> _initDatabase() async {
     final databasePath = await getDatabasesPath();
     final pathDatabase = join(databasePath, 'temu_barang.db');
 
     return await openDatabase(
       pathDatabase,
-      version: 1,
+      version: 2,
       onCreate: _createDatabase,
+      onUpgrade: _onUpgrade,
     );
   }
 
-  // Membuat tabel laporan barang.
-  Future<void> _createDatabase(Database db, int version) async {
+  // Membuat tabel untuk instalasi baru.
+  Future<void> _createDatabase(
+    Database db,
+    int version,
+  ) async {
     await db.execute('''
       CREATE TABLE barang (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,14 +47,31 @@ class DatabaseHelper {
         deskripsi TEXT,
         kontak TEXT,
         tanggal TEXT,
+        status TEXT NOT NULL DEFAULT 'Aktif',
         iconCodePoint INTEGER,
         foto BLOB
       )
     ''');
   }
 
-  // Mengubah data aplikasi menjadi data yang bisa disimpan SQLite.
-  Map<String, dynamic> _toDatabaseMap(Map<String, dynamic> data) {
+  // Memperbarui database lama tanpa menghapus data.
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await db.execute('''
+        ALTER TABLE barang
+        ADD COLUMN status TEXT NOT NULL DEFAULT 'Aktif'
+      ''');
+    }
+  }
+
+  // Mengubah data aplikasi menjadi data SQLite.
+  Map<String, dynamic> _toDatabaseMap(
+    Map<String, dynamic> data,
+  ) {
     final hasil = Map<String, dynamic>.from(data);
 
     final icon = hasil.remove('icon');
@@ -66,25 +85,26 @@ class DatabaseHelper {
     return hasil;
   }
 
-  // Mengubah data SQLite menjadi data yang bisa digunakan aplikasi.
-  Map<String, dynamic> _fromDatabaseMap(Map<String, dynamic> data) {
+  // Mengubah data SQLite menjadi data aplikasi.
+  Map<String, dynamic> _fromDatabaseMap(
+    Map<String, dynamic> data,
+  ) {
     final hasil = Map<String, dynamic>.from(data);
 
     final iconCodePoint = hasil.remove('iconCodePoint');
-
     final codePoint = iconCodePoint as int?;
 
     if (codePoint == Icons.wallet.codePoint) {
-        hasil['icon'] = Icons.wallet;
-      } else if (codePoint == Icons.water_drop.codePoint) {
-        hasil['icon'] = Icons.water_drop;
-      } else if (codePoint == Icons.laptop.codePoint) {
-        hasil['icon'] = Icons.laptop;
-      } else if (codePoint == Icons.key.codePoint) {
-        hasil['icon'] = Icons.key;
-      } else {
-        hasil['icon'] = Icons.inventory_2;
-      }
+      hasil['icon'] = Icons.wallet;
+    } else if (codePoint == Icons.water_drop.codePoint) {
+      hasil['icon'] = Icons.water_drop;
+    } else if (codePoint == Icons.laptop.codePoint) {
+      hasil['icon'] = Icons.laptop;
+    } else if (codePoint == Icons.key.codePoint) {
+      hasil['icon'] = Icons.key;
+    } else {
+      hasil['icon'] = Icons.inventory_2;
+    }
 
     if (hasil['foto'] != null) {
       hasil['foto'] = Uint8List.fromList(
@@ -92,11 +112,15 @@ class DatabaseHelper {
       );
     }
 
+    hasil['status'] ??= 'Aktif';
+
     return hasil;
   }
 
   // Menambahkan laporan.
-  Future<int> insertBarang(Map<String, dynamic> data) async {
+  Future<int> insertBarang(
+    Map<String, dynamic> data,
+  ) async {
     final db = await database;
 
     return await db.insert(
@@ -118,9 +142,10 @@ class DatabaseHelper {
   }
 
   // Mengubah laporan.
-  Future<int> updateBarang(Map<String, dynamic> data) async {
+  Future<int> updateBarang(
+    Map<String, dynamic> data,
+  ) async {
     final db = await database;
-
     final id = data['id'];
 
     if (id == null) {

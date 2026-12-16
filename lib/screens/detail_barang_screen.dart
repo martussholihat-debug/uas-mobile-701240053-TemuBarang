@@ -1,7 +1,13 @@
+
 import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
-import 'tambah_barang_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../models/barang.dart';
+import '../providers/barang_provider.dart';
+import 'tambah_barang_screen.dart';
 
 class DetailBarangScreen extends StatelessWidget {
   final Map<String, dynamic> barang;
@@ -75,44 +81,39 @@ class DetailBarangScreen extends StatelessWidget {
   }
 
   Future<void> hubungiPelapor(BuildContext context) async {
-  // Ambil nomor kontak dari data laporan
-  String kontak = barang['kontak']?.toString().trim() ?? '';
+    String kontak = barang['kontak']?.toString().trim() ?? '';
 
-  if (kontak.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Nomor kontak pelapor belum tersedia.'),
-        backgroundColor: Colors.red,
-      ),
-    );
-    return;
-  }
+    if (kontak.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nomor kontak pelapor belum tersedia.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-  // Hilangkan spasi, tanda +, strip, dan karakter selain angka
-  String nomor = kontak.replaceAll(RegExp(r'\D'), '');
+    String nomor = kontak.replaceAll(RegExp(r'\D'), '');
 
-  // Ubah format nomor menjadi format internasional Indonesia
-  if (nomor.startsWith('0')) {
-    nomor = '62${nomor.substring(1)}';
-  } else if (nomor.startsWith('8')) {
-    nomor = '62$nomor';
-  }
+    if (nomor.startsWith('0')) {
+      nomor = '62${nomor.substring(1)}';
+    } else if (nomor.startsWith('8')) {
+      nomor = '62$nomor';
+    }
 
-  // Periksa panjang nomor
-  if (nomor.length < 10 || nomor.length > 15) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Format nomor WhatsApp tidak valid.'),
-        backgroundColor: Colors.red,
-      ),
-    );
-    return;
-  }
+    if (nomor.length < 10 || nomor.length > 15) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Format nomor WhatsApp tidak valid.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-  // Pesan otomatis untuk pelapor
-  const pesan =
-      'Halo, saya melihat laporan barang di aplikasi TemuBarang. '
-      'Saya ingin bertanya lebih lanjut mengenai barang tersebut.';
+    const pesan =
+        'Halo, saya melihat laporan barang di aplikasi TemuBarang. '
+        'Saya ingin bertanya lebih lanjut mengenai barang tersebut.';
 
     final url = Uri.https(
       'wa.me',
@@ -142,6 +143,18 @@ class DetailBarangScreen extends StatelessWidget {
       }
     }
   }
+
+  Color warnaStatus(String status) {
+    switch (status) {
+      case 'Dalam Proses':
+        return Colors.orange;
+      case 'Selesai':
+        return Colors.green;
+      default:
+        return const Color(0xFF246BCE);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hilang = barang['jenis'] == 'Hilang';
@@ -296,6 +309,144 @@ class DetailBarangScreen extends StatelessWidget {
                   ),
                 ),
 
+                const SizedBox(height: 22),
+
+                // STATUS LAPORAN
+                const Text(
+                  'Status Laporan',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF183B70),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                StatefulBuilder(
+                  builder: (context, setStatusState) {
+                    String statusSekarang =
+                        barang['status']?.toString() ?? 'Aktif';
+
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Pilih perkembangan laporan:',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          DropdownButtonFormField<String>(
+                            initialValue: statusSekarang,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(
+                                Icons.info_outline,
+                                color: Color(0xFF246BCE),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'Aktif',
+                                child: Text('Aktif'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Dalam Proses',
+                                child: Text('Dalam Proses'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Selesai',
+                                child: Text('Selesai'),
+                              ),
+                            ],
+                            onChanged: (nilai) async {
+                              if (nilai == null ||
+                                  nilai == statusSekarang) {
+                                return;
+                              }
+
+                              try {
+                                final dataBarang =
+                                    Barang.fromMap(barang);
+
+                                await context
+                                    .read<BarangProvider>()
+                                    .ubahStatusBarang(
+                                      dataBarang,
+                                      nilai,
+                                    );
+
+                                setStatusState(() {
+                                  statusSekarang = nilai;
+                                  barang['status'] = nilai;
+                                });
+
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Status berhasil diubah menjadi $nilai',
+                                      ),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Gagal mengubah status: $e',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                size: 12,
+                                color: warnaStatus(statusSekarang),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Status saat ini: $statusSekarang',
+                                style: TextStyle(
+                                  color: warnaStatus(statusSekarang),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+
                 const SizedBox(height: 28),
 
                 // BAGIAN TOMBOL AKSI
@@ -336,7 +487,7 @@ class DetailBarangScreen extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 12),
-                
+
                 // TOMBOL HUBUNGI PELAPOR
                 SizedBox(
                   width: double.infinity,
@@ -360,14 +511,14 @@ class DetailBarangScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  ),
+                ),
 
-                  const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-                  // TOMBOL HAPUS
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
+                // TOMBOL HAPUS
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
                   child: OutlinedButton.icon(
                     onPressed: () => hapusLaporan(context),
                     icon: const Icon(Icons.delete_outline),

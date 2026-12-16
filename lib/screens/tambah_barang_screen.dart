@@ -68,16 +68,19 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     super.dispose();
   }
 
-  Future<void> pilihFoto() async {
+  // PILIH FOTO DARI KAMERA ATAU GALERI
+  Future<void> pilihFoto(ImageSource sumber) async {
     try {
       final XFile? foto = await _picker.pickImage(
-        source: ImageSource.gallery,
+        source: sumber,
         imageQuality: 75,
         maxWidth: 1200,
       );
 
       if (foto != null) {
         final bytes = await foto.readAsBytes();
+
+        if (!mounted) return;
 
         setState(() {
           fotoBarang = bytes;
@@ -87,13 +90,15 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal memilih foto. Silakan coba lagi.'),
+        SnackBar(
+          content: Text('Gagal mengambil foto: $e'),
+          backgroundColor: Colors.red,
         ),
       );
     }
   }
 
+  // PILIH TANGGAL KEJADIAN
   Future<void> pilihTanggal() async {
     final hasil = await showDatePicker(
       context: context,
@@ -109,6 +114,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     }
   }
 
+  // SIMPAN LAPORAN
   void simpanLaporan() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -138,6 +144,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     Navigator.pop(context, data);
   }
 
+  // JUDUL FIELD
   Widget judulField(String judul, {bool wajib = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -160,6 +167,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     );
   }
 
+  // DEKORASI INPUT
   InputDecoration dekorasiInput({
     required String hint,
     IconData? icon,
@@ -222,7 +230,9 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    modeEdit ? 'Ubah Laporan Barang' : 'Laporkan Barang',
+                    modeEdit
+                        ? 'Ubah Laporan Barang'
+                        : 'Laporkan Barang',
                     style: const TextStyle(
                       fontSize: 25,
                       fontWeight: FontWeight.bold,
@@ -278,14 +288,42 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        judulField('Foto Barang', wajib: false),
-                        const SizedBox(height: 5),
-                        InkWell(
-                          onTap: pilihFoto,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
+                        judulField(
+                          'Foto Barang',
+                          wajib: false,
+                        ),
+                        const SizedBox(height: 12),
+
+                        if (fotoBarang != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              fotoBarang!,
+                              width: double.infinity,
+                              height: 190,
+                              fit: BoxFit.cover,
+                              errorBuilder: (
+                                context,
+                                error,
+                                stackTrace,
+                              ) {
+                                return Container(
+                                  height: 190,
+                                  alignment: Alignment.center,
+                                  color: const Color(0xFFF1F6FD),
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 45,
+                                    color: Colors.grey,
+                                  ),
+                                );
+                              },
+                            ),
+                          )
+                        else
+                          Container(
                             width: double.infinity,
-                            height: 190,
+                            height: 150,
                             decoration: BoxDecoration(
                               color: const Color(0xFFF1F6FD),
                               borderRadius: BorderRadius.circular(12),
@@ -293,44 +331,80 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                                 color: const Color(0xFFB8CCE8),
                               ),
                             ),
-                            child: fotoBarang == null
-                                ? const Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.add_a_photo_outlined,
-                                        size: 42,
-                                        color: biru,
-                                      ),
-                                      SizedBox(height: 10),
-                                      Text(
-                                        'Tambahkan Foto Barang',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: navy,
-                                        ),
-                                      ),
-                                      SizedBox(height: 5),
-                                      Text(
-                                        'Tekan untuk memilih foto dari galeri',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.memory(
-                                      fotoBarang!,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
-                                    ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 42,
+                                  color: biru,
+                                ),
+                                SizedBox(height: 10),
+                                Text(
+                                  'Belum Ada Foto Barang',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: navy,
                                   ),
+                                ),
+                                SizedBox(height: 5),
+                                Text(
+                                  'Ambil foto atau pilih dari galeri',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+
+                        const SizedBox(height: 12),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    pilihFoto(ImageSource.camera),
+                                icon: const Icon(
+                                  Icons.camera_alt_outlined,
+                                ),
+                                label: const Text('Kamera'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: biru,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    pilihFoto(ImageSource.gallery),
+                                icon: const Icon(
+                                  Icons.photo_library_outlined,
+                                ),
+                                label: const Text('Galeri'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: biru,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+
                         if (fotoBarang != null)
                           Align(
                             alignment: Alignment.centerRight,
@@ -341,7 +415,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                                 });
                               },
                               icon: const Icon(Icons.delete_outline),
-                              label: const Text('Hapus foto'),
+                              label: const Text('Hapus Foto'),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.red,
                               ),
@@ -472,7 +546,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
 
                   const SizedBox(height: 16),
 
-                  // KONTAK
+                  // INFORMASI KONTAK
                   _sectionCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,6 +560,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
+
                         judulField('Nomor Kontak'),
                         TextFormField(
                           controller: kontakController,
@@ -499,6 +574,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                                   ? 'Nomor kontak wajib diisi'
                                   : null,
                         ),
+
                         const SizedBox(height: 8),
                         const Text(
                           'Pastikan nomor kontak aktif agar mudah '
@@ -514,6 +590,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
 
                   const SizedBox(height: 24),
 
+                  // TOMBOL SIMPAN
                   SizedBox(
                     width: double.infinity,
                     height: 54,
@@ -541,6 +618,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                   ),
 
                   const SizedBox(height: 15),
+
                   const Center(
                     child: Text(
                       '* Wajib diisi. Foto barang bersifat opsional.',
@@ -550,6 +628,8 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 10),
                 ],
               ),
             ),
@@ -559,6 +639,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     );
   }
 
+  // KARTU BAGIAN
   Widget _sectionCard({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -578,6 +659,7 @@ class _TambahBarangScreenState extends State<TambahBarangScreen> {
     );
   }
 
+  // TOMBOL JENIS LAPORAN
   Widget _jenisButton(
     String value,
     IconData icon,
